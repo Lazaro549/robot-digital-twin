@@ -45,6 +45,9 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
             "Telemetry streams over `ws://<host>/ws/telemetry`; the simulation keeps running "
             "with no client connected."
         ),
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
         lifespan=lifespan,
     )
     app.state.engine, app.state.telemetry = (
@@ -59,6 +62,18 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
     )
     for r in (simulation.router, robot.router, telemetry.router, telemetry.ws_router):
         app.include_router(r)
+
+    @app.get("/", tags=["system"], summary="API information")
+    async def root() -> dict[str, str]:
+        """Small discovery endpoint; interactive API docs are available at /docs."""
+        return {
+            "name": "Robot Digital Twin API",
+            "status": "online",
+            "docs": "/docs",
+            "redoc": "/redoc",
+            "openapi": "/openapi.json",
+            "health": "/api/health",
+        }
 
     @app.exception_handler(HTTPException)
     async def _http(_: Request, exc: HTTPException):
