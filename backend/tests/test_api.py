@@ -120,3 +120,29 @@ def test_websocket_receives_valid_telemetry(client):
     with client.websocket_connect("/ws/telemetry"):  # reconnect works after disconnect
         pass
     assert not client.app.state.telemetry.clients
+
+
+def test_dynamic_obstacle_is_added_and_world_is_updated(client):
+    response = client.post(
+        "/api/simulation/obstacles",
+        json={"kind": "rect", "values": {"x": 2, "y": 2, "w": 0.5, "h": 0.5}},
+    )
+    assert response.status_code == 200
+    world = client.get("/api/simulation/world").json()
+    assert {"x": 2.0, "y": 2.0, "w": 0.5, "h": 0.5} in world["rects"]
+
+
+def test_dynamic_obstacle_rejects_invalid_geometry(client):
+    response = client.post(
+        "/api/simulation/obstacles",
+        json={"kind": "circle", "values": {"x": 1, "y": 1, "r": -2}},
+    )
+    assert response.status_code == 422
+
+
+def test_cancel_navigation_applies_zero_command(client):
+    client.post("/api/robot/command", json={"linear": 0.4, "angular": 0})
+    client.post("/api/navigation/goal", json={"x": 5, "y": 5})
+    client.post("/api/navigation/cancel")
+    engine = client.app.state.engine
+    assert engine.cmd == (0.0, 0.0)
