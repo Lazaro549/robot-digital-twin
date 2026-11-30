@@ -100,7 +100,7 @@ async def goal(req: Request, body: GoalRequest) -> GoalResponse:
 
 @router.post("/navigation/cancel", response_model=CancelResponse, summary="Cancel goal")
 async def cancel(req: Request) -> CancelResponse:
-    """Abort the active mission; the robot keeps its last command."""
+    """Abort the active mission and command a safe stop."""
     engine = req.app.state.engine
     engine.cancel_goal()
     return CancelResponse(state=engine.nav.state.value)
