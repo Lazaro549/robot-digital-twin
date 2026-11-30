@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 
@@ -9,7 +10,7 @@ ws_router = APIRouter()  # kept at /ws/telemetry (documented in the README and t
 
 
 @router.get("/history", summary="Telemetry history")
-async def history(req: Request, limit: int = Query(100, ge=1, le=2000)) -> list[dict]:
+async def history(req: Request, limit: int = Query(100, ge=1, le=2000)) -> list[dict[str, Any]]:
     """Last ``limit`` telemetry frames (bounded buffer, drop-oldest)."""
     return list(req.app.state.telemetry.history)[-limit:]
 
