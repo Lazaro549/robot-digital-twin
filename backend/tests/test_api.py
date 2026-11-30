@@ -146,3 +146,10 @@ def test_cancel_navigation_applies_zero_command(client):
     client.post("/api/navigation/cancel")
     engine = client.app.state.engine
     assert engine.cmd == (0.0, 0.0)
+
+
+def test_simulation_step_and_reset_initialize_imu(client):
+    engine = client.app.state.engine
+    engine.step(dt=0.02)
+    engine.reset("empty_room")
+    engine.step(dt=0.02)
