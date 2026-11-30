@@ -45,7 +45,7 @@ from app.schemas.telemetry import TelemetryMessage
 from app.sensors import lidar
 from app.sensors.imu import Imu
 from app.sensors.odometry import Odometry
-from app.simulation.world import World
+from app.simulation.world import Circle, Rect, World
 
 GRID_RES = 0.2  # occupancy grid resolution [m]
 NAV_MARGIN = 0.25  # extra clearance [m] kept while planning (radius is added on top)
@@ -100,6 +100,39 @@ class SimulationEngine:
         self._pending.clear()
         self.running = False
 
+    def add_obstacle(self, kind: str, values: dict[str, float]) -> None:
+        """Add a validated static obstacle and invalidate cached occupancy grids."""
+        if kind == "rect":
+            obstacle = Rect(**values)
+            if obstacle.w <= 0 or obstacle.h <= 0:
+                raise ValueError("rectangle width and height must be positive")
+            if obstacle.x < 0 or obstacle.y < 0 or obstacle.x + obstacle.w > self.world.width or obstacle.y + obstacle.h > self.world.height:
+                raise ValueError("obstacle must fit inside world bounds")
+            self.world.rects.append(obstacle)
+            if self.world.collides(self.state.x, self.state.y, self.params.radius):
+                self.world.rects.pop()
+                raise ValueError("obstacle overlaps the robot")
+        elif kind == "circle":
+            obstacle = Circle(**values)
+            if obstacle.r <= 0 or obstacle.x - obstacle.r < 0 or obstacle.y - obstacle.r < 0 or obstacle.x + obstacle.r > self.world.width or obstacle.y + obstacle.r > self.world.height:
+                raise ValueError("circle must fit inside world bounds")
+            self.world.circles.append(obstacle)
+            if self.world.collides(self.state.x, self.state.y, self.params.radius):
+                self.world.circles.pop()
+                raise ValueError("obstacle overlaps the robot")
+        else:
+            raise ValueError("kind must be 'rect' or 'circle'")
+        self.world._grid_cache.clear()
+        self._event("world", f"added {kind} obstacle")
+        if self.nav.state == NavState.ACTIVE and self.nav.goal is not None:
+            path = self._plan(*self.nav.goal)
+            if path:
+                self.nav.start(path, self.nav.goal)
+                self._event("navigation", "replanned after world update")
+            else:
+                self.nav.fail("world changed: goal unreachable")
+                self.cmd = (0.0, 0.0)
+
     def _capture_scan(self) -> LaserScan2D:
         s = self.state
         return lidar.scan(
@@ -149,7 +182,8 @@ class SimulationEngine:
 
     def cancel_goal(self) -> None:
         self.nav.cancel()
-        self._event("navigation", "cancelled")
+        self.cmd = (0.0, 0.0)
+        self._event("navigation", "cancelled; zero velocity command applied")
 
     def _maybe_replan(self) -> None:
         """Recover a failed mission by planning again from the current pose."""

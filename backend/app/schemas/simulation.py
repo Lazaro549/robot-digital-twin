@@ -96,3 +96,10 @@ class GoalResponse(BaseModel):
 
 class CancelResponse(BaseModel):
     state: str
+
+
+class ObstacleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str = Field(description="rect or circle")
+    values: dict[str, float] = Field(description="rect: x,y,w,h; circle: x,y,r")

@@ -7,6 +7,7 @@ from app.schemas.simulation import (
     GoalRequest,
     GoalResponse,
     HealthResponse,
+    ObstacleRequest,
     ResetRequest,
     ResetResponse,
     RunningResponse,
@@ -99,7 +100,17 @@ async def goal(req: Request, body: GoalRequest) -> GoalResponse:
 
 @router.post("/navigation/cancel", response_model=CancelResponse, summary="Cancel goal")
 async def cancel(req: Request) -> CancelResponse:
-    """Abort the active mission; the robot keeps its last command."""
+    """Abort the active mission and command a safe stop."""
     engine = req.app.state.engine
     engine.cancel_goal()
     return CancelResponse(state=engine.nav.state.value)
+
+
+@router.post("/simulation/obstacles", summary="Add a dynamic obstacle")
+async def add_obstacle(req: Request, body: ObstacleRequest) -> dict[str, str]:
+    """Add an obstacle during runtime; invalidates the map and replans an active mission."""
+    try:
+        req.app.state.engine.add_obstacle(body.kind, body.values)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"status": "added", "kind": body.kind}
