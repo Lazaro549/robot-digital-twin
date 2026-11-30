@@ -285,7 +285,7 @@ class SimulationEngine:
         endpoints can never steal events from streaming clients.
         """
         s, scan = self.state, self.scan
-        events: list[dict] = []
+        events: list[dict[str, Any]] = []
         if include_events:
             events, self._pending = self._pending, []
         odom, imu = self.odom.read(), self.imu.read()
