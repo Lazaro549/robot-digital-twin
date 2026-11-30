@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 import time
 from collections import deque
+from typing import Any
 from dataclasses import replace
 
 import numpy as np
@@ -64,8 +65,8 @@ class SimulationEngine:
         self.cfg, self.params = settings, params or RobotParams()
         self.world: World
         self.running = False
-        self.events: deque[dict] = deque(maxlen=200)
-        self._pending: list[dict] = []
+        self.events: deque[dict[str, Any]] = deque(maxlen=200)
+        self._pending: list[dict[str, Any]] = []
         self.sim_rate_hz = 0.0
         self.reset(settings.scenario)
 
