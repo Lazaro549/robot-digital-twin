@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.schemas.simulation import (
     CancelResponse,
+    ObstacleRequest,
     GoalRequest,
     GoalResponse,
     HealthResponse,
@@ -103,3 +104,13 @@ async def cancel(req: Request) -> CancelResponse:
     engine = req.app.state.engine
     engine.cancel_goal()
     return CancelResponse(state=engine.nav.state.value)
+
+
+@router.post("/simulation/obstacles", summary="Add a dynamic obstacle")
+async def add_obstacle(req: Request, body: ObstacleRequest) -> dict[str, str]:
+    """Add an obstacle during runtime; invalidates the map and replans an active mission."""
+    try:
+        req.app.state.engine.add_obstacle(body.kind, body.values)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"status": "added", "kind": body.kind}
