@@ -11,6 +11,30 @@ def client():
         yield c
 
 
+def test_root_discovery(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {
+        "name": "Robot Digital Twin API",
+        "status": "online",
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "openapi": "/openapi.json",
+        "health": "/api/health",
+    }
+
+
+def test_docs_and_openapi_are_exposed(client):
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "swagger-ui" in docs.text.lower()
+    redoc = client.get("/redoc")
+    assert redoc.status_code == 200
+    spec_response = client.get("/openapi.json")
+    assert spec_response.status_code == 200
+    assert spec_response.json()["info"]["title"] == "robot-digital-twin"
+
+
 def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok", "simulated": True}
 
