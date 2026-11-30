@@ -78,6 +78,7 @@ class SimulationEngine:
         x, y, th = self.world.start
         self.state = RobotState(x=x, y=y, theta=th)
         self.rng = np.random.default_rng(self.cfg.seed)
+        self.imu = Imu(self.cfg.imu_noise, self.rng)
         # wheel scale error is drawn ONCE per reset (a radius mismatch is systematic),
         # so odometry drifts with distance travelled instead of averaging out.
         if self.cfg.odom_bias > 0.0:
