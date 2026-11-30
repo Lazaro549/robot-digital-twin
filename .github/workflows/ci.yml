@@ -33,3 +33,11 @@ jobs:
           cache-dependency-path: frontend/package.json
       - run: npm install
       - run: npm run build
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t robot-digital-twin-api:ci ./backend
+      - name: Build frontend image
+        run: docker build --build-arg VITE_API_URL=http://localhost:8000 -t robot-digital-twin-dashboard:ci ./frontend
