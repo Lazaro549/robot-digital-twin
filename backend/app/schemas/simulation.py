@@ -39,7 +39,7 @@ class SpeedRequest(BaseModel):
 class ErrorBody(BaseModel):
     code: int
     message: str
-    details: list[dict] = Field(default_factory=list)
+    details: list[dict[str, object]] = Field(default_factory=list)
 
 
 class ErrorResponse(BaseModel):
@@ -71,8 +71,8 @@ class WorldResponse(BaseModel):
     width: float
     height: float
     start: tuple[float, float, float]
-    rects: list[dict]
-    circles: list[dict]
+    rects: list[dict[str, float]]
+    circles: list[dict[str, float]]
 
 
 class ResetResponse(BaseModel):
