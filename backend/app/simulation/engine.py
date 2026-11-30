@@ -109,11 +109,17 @@ class SimulationEngine:
             if obstacle.x < 0 or obstacle.y < 0 or obstacle.x + obstacle.w > self.world.width or obstacle.y + obstacle.h > self.world.height:
                 raise ValueError("obstacle must fit inside world bounds")
             self.world.rects.append(obstacle)
+            if self.world.collides(self.state.x, self.state.y, self.params.radius):
+                self.world.rects.pop()
+                raise ValueError("obstacle overlaps the robot")
         elif kind == "circle":
             obstacle = Circle(**values)
             if obstacle.r <= 0 or obstacle.x - obstacle.r < 0 or obstacle.y - obstacle.r < 0 or obstacle.x + obstacle.r > self.world.width or obstacle.y + obstacle.r > self.world.height:
                 raise ValueError("circle must fit inside world bounds")
             self.world.circles.append(obstacle)
+            if self.world.collides(self.state.x, self.state.y, self.params.radius):
+                self.world.circles.pop()
+                raise ValueError("obstacle overlaps the robot")
         else:
             raise ValueError("kind must be 'rect' or 'circle'")
         self.world._grid_cache.clear()
