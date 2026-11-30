@@ -5,8 +5,8 @@ from typing import cast
 from fastapi import APIRouter, Request
 
 from app.schemas.simulation import CommandRequest, CommandResponse
-from app.simulation.engine import SimulationEngine
 from app.schemas.telemetry import NavigationModel, RobotStateModel
+from app.simulation.engine import SimulationEngine
 
 router = APIRouter(prefix="/api/robot", tags=["robot"])
 
