@@ -4,10 +4,10 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.schemas.simulation import (
     CancelResponse,
-    ObstacleRequest,
     GoalRequest,
     GoalResponse,
     HealthResponse,
+    ObstacleRequest,
     ResetRequest,
     ResetResponse,
     RunningResponse,
