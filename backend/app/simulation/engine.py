@@ -78,7 +78,6 @@ class SimulationEngine:
         x, y, th = self.world.start
         self.state = RobotState(x=x, y=y, theta=th)
         self.rng = np.random.default_rng(self.cfg.seed)
-        self.imu = Imu(self.cfg.imu_noise, self.rng)
         # wheel scale error is drawn ONCE per reset (a radius mismatch is systematic),
         # so odometry drifts with distance travelled instead of averaging out.
         if self.cfg.odom_bias > 0.0:
@@ -106,7 +105,12 @@ class SimulationEngine:
             obstacle = Rect(**values)
             if obstacle.w <= 0 or obstacle.h <= 0:
                 raise ValueError("rectangle width and height must be positive")
-            if obstacle.x < 0 or obstacle.y < 0 or obstacle.x + obstacle.w > self.world.width or obstacle.y + obstacle.h > self.world.height:
+            if (
+                obstacle.x < 0
+                or obstacle.y < 0
+                or obstacle.x + obstacle.w > self.world.width
+                or obstacle.y + obstacle.h > self.world.height
+            ):
                 raise ValueError("obstacle must fit inside world bounds")
             self.world.rects.append(obstacle)
             if self.world.collides(self.state.x, self.state.y, self.params.radius):
@@ -114,7 +118,13 @@ class SimulationEngine:
                 raise ValueError("obstacle overlaps the robot")
         elif kind == "circle":
             obstacle = Circle(**values)
-            if obstacle.r <= 0 or obstacle.x - obstacle.r < 0 or obstacle.y - obstacle.r < 0 or obstacle.x + obstacle.r > self.world.width or obstacle.y + obstacle.r > self.world.height:
+            if (
+                obstacle.r <= 0
+                or obstacle.x - obstacle.r < 0
+                or obstacle.y - obstacle.r < 0
+                or obstacle.x + obstacle.r > self.world.width
+                or obstacle.y + obstacle.r > self.world.height
+            ):
                 raise ValueError("circle must fit inside world bounds")
             self.world.circles.append(obstacle)
             if self.world.collides(self.state.x, self.state.y, self.params.radius):
