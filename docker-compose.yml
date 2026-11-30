@@ -1,17 +1,27 @@
 services:
   api:
-    build: ./backend
-    ports: ["8000:8000"]
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
     environment:
-      CORS_ORIGINS: http://localhost:5173,http://localhost:8080
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
     healthcheck:
-      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
   dashboard:
-    build: ./frontend
-    ports: ["8080:80"]
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "8080:80"
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
