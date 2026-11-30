@@ -22,26 +22,62 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        task = asyncio.create_task(run_loop(app.state.engine, app.state.telemetry)) if run_scheduler else None
+        task = (
+            asyncio.create_task(run_loop(app.state.engine, app.state.telemetry))
+            if run_scheduler
+            else None
+        )
         yield
         if task:
             task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
 
-    app = FastAPI(title="robot-digital-twin", version="0.1.0", lifespan=lifespan)
-    app.state.engine, app.state.telemetry = SimulationEngine(cfg), TelemetryManager(cfg.history_size)
-    app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins),
-                       allow_methods=["*"], allow_headers=["*"])
-    for r in (simulation.router, robot.router, telemetry.router):
+    app = FastAPI(
+        title="robot-digital-twin",
+        version="0.2.0",
+        description=(
+            "Real-time simulation and monitoring API for a differential-drive AMR.\n\n"
+            "**Everything is simulated: there is no hardware, ROS 2 or Gazebo behind this "
+            "service.**\n\n"
+            "Telemetry streams over `ws://<host>/ws/telemetry`; the simulation keeps running "
+            "with no client connected."
+        ),
+        lifespan=lifespan,
+    )
+    app.state.engine, app.state.telemetry = (
+        SimulationEngine(cfg),
+        TelemetryManager(cfg.history_size),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(cfg.cors_origins),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    for r in (simulation.router, robot.router, telemetry.router, telemetry.ws_router):
         app.include_router(r)
 
     @app.exception_handler(HTTPException)
     async def _http(_: Request, exc: HTTPException):
-        return JSONResponse({"error": {"code": exc.status_code, "message": exc.detail}}, exc.status_code)
+        return JSONResponse(
+            {"error": {"code": exc.status_code, "message": exc.detail}}, exc.status_code
+        )
 
     @app.exception_handler(RequestValidationError)
     async def _val(_: Request, exc: RequestValidationError):
-        return JSONResponse({"error": {"code": 422, "message": "invalid request",
-                                       "details": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}}, 422)
+        return JSONResponse(
+            {
+                "error": {
+                    "code": 422,
+                    "message": "invalid request",
+                    "details": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()],
+                }
+            },
+            422,
+        )
 
     return app
 

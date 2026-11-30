@@ -4,16 +4,23 @@ import asyncio
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 
-router = APIRouter()
+router = APIRouter(prefix="/api/telemetry", tags=["telemetry"])
+ws_router = APIRouter()  # kept at /ws/telemetry (documented in the README and the frontend)
 
 
-@router.get("/api/telemetry/history")
-def history(req: Request, limit: int = Query(100, ge=1, le=2000)) -> list[dict]:
+@router.get("/history", summary="Telemetry history")
+async def history(req: Request, limit: int = Query(100, ge=1, le=2000)) -> list[dict]:
+    """Last ``limit`` telemetry frames (bounded buffer, drop-oldest)."""
     return list(req.app.state.telemetry.history)[-limit:]
 
 
-@router.websocket("/ws/telemetry")
+@ws_router.websocket("/ws/telemetry")
 async def ws_telemetry(ws: WebSocket) -> None:
+    """Streaming telemetry: one snapshot immediately, then frames at TELEMETRY_HZ.
+
+    Slow clients drop their *oldest* frames instead of stalling the simulation, and
+    the subscription is released on disconnect (reconnecting is always safe).
+    """
     await ws.accept()
     hub = ws.app.state.telemetry
     q = hub.subscribe()
@@ -24,9 +31,11 @@ async def ws_telemetry(ws: WebSocket) -> None:
             get = asyncio.create_task(q.get())
             done, _ = await asyncio.wait({get, recv}, return_when=asyncio.FIRST_COMPLETED)
             if recv in done:
-                get.cancel(); break
+                get.cancel()
+                break
             await ws.send_json(get.result())
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
-        recv.cancel(); hub.unsubscribe(q)
+        recv.cancel()
+        hub.unsubscribe(q)
