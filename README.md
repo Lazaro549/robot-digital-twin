@@ -1,4 +1,6 @@
 # robot-digital-twin
+![](evidence.png)
+
 Real-time simulation and monitoring platform for autonomous mobile robots. **Everything here is simulated; no hardware, ROS 2 or Gazebo integration exists.**
 
 ## Status (honest)
