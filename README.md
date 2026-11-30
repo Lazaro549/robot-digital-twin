@@ -56,6 +56,10 @@ Supported kinds: `rect` (`x,y,w,h`) and `circle` (`x,y,r`). The planner cache is
 
 Cancelling a goal applies a zero velocity command; physical deceleration remains governed by the robot model.
 
+## Roadmap de mejoras
+
+Consulta [docs/ROADMAP.md](docs/ROADMAP.md) para el plan técnico de estabilización, física, navegación, dashboard, ROS 2/Gazebo y calidad. La expansión multi-robot/flota queda fuera del alcance actual.
+
 ## Architecture
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries, dynamic obstacle API, Docker, ROS 2 Jazzy setup and Gazebo starter instructions.
