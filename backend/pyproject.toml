@@ -1,0 +1,14 @@
+[project]
+name = "robot-digital-twin-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2.7,<3", "numpy>=1.26", "uvicorn>=0.30"]
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5", "mypy>=1.10"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+[tool.ruff]
+line-length = 100
+[tool.mypy]
+ignore_missing_imports = true

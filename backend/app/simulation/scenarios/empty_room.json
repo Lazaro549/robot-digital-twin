@@ -1,0 +1,12 @@
+{
+ "name": "empty_room",
+ "width": 10,
+ "height": 8,
+ "start": [
+  1,
+  1,
+  0
+ ],
+ "rects": [],
+ "circles": []
+}

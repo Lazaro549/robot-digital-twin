@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes import robot, simulation, telemetry
+from app.core.config import Settings
+from app.simulation.engine import SimulationEngine
+from app.simulation.scheduler import run_loop
+from app.telemetry.manager import TelemetryManager
+
+
+def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> FastAPI:
+    cfg = settings or Settings.from_env()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        task = asyncio.create_task(run_loop(app.state.engine, app.state.telemetry)) if run_scheduler else None
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="robot-digital-twin", version="0.1.0", lifespan=lifespan)
+    app.state.engine, app.state.telemetry = SimulationEngine(cfg), TelemetryManager(cfg.history_size)
+    app.add_middleware(CORSMiddleware, allow_origins=list(cfg.cors_origins),
+                       allow_methods=["*"], allow_headers=["*"])
+    for r in (simulation.router, robot.router, telemetry.router):
+        app.include_router(r)
+
+    @app.exception_handler(HTTPException)
+    async def _http(_: Request, exc: HTTPException):
+        return JSONResponse({"error": {"code": exc.status_code, "message": exc.detail}}, exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def _val(_: Request, exc: RequestValidationError):
+        return JSONResponse({"error": {"code": 422, "message": "invalid request",
+                                       "details": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}}, 422)
+
+    return app
+
+
+app = create_app()
