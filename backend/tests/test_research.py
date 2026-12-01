@@ -9,6 +9,7 @@ from app.research.metrics import summarize, validate_episode_metrics
 from app.research.python_episode import run_python_episode
 from app.research.recorder import DatasetRecorder
 from app.research.runner import ExperimentRunner
+from app.research.runtime import collect_runtime_metadata
 
 
 def test_config_fingerprint_and_episode_seeds_are_stable() -> None:
@@ -66,7 +67,26 @@ def test_summary_rejects_inconsistent_metric_schemas() -> None:
         )
 
 
-def test_runner_records_reproducible_episode_metadata(tmp_path) -> None:
+def test_runtime_metadata_prefers_explicit_revision(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROBOT_GIT_REVISION", "test-revision")
+    monkeypatch.setenv("GITHUB_SHA", "ci-revision")
+    metadata = collect_runtime_metadata()
+    assert metadata["source_revision"] == "test-revision"
+    assert metadata["python_version"]
+    assert metadata["platform"]
+    assert set(metadata["packages"]) == {"numpy", "fastapi", "pydantic", "uvicorn"}
+
+
+def test_runtime_metadata_uses_ci_revision_when_no_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ROBOT_GIT_REVISION", raising=False)
+    monkeypatch.setenv("GITHUB_SHA", "ci-revision")
+    assert collect_runtime_metadata()["source_revision"] == "ci-revision"
+
+
+def test_runner_records_reproducible_episode_metadata(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ROBOT_GIT_REVISION", "test-commit")
     dataset = tmp_path / "runs" / "episodes.jsonl"
     config = ExperimentConfig(episodes=2, seed=9)
     runner = ExperimentRunner(DatasetRecorder(dataset))
@@ -81,6 +101,9 @@ def test_runner_records_reproducible_episode_metadata(tmp_path) -> None:
     assert result.summary["success_rate"] == 0.5
     assert rows[0]["config_fingerprint"] == config.fingerprint()
     assert all(row["status"] == "completed" for row in rows)
+    assert all(row["source_revision"] == "test-commit" for row in rows)
+    assert all(row["runtime"]["working_tree_dirty"] is not None for row in rows)
+    assert rows[0]["runtime"] == rows[1]["runtime"]
 
 
 def test_runner_preserves_failed_episodes_and_continues(tmp_path) -> None:
