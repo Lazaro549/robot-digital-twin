@@ -50,6 +50,11 @@ The adapter reports success, collision, travelled path length, simulated duratio
 battery percentage consumed, recovery count, steps and final goal error. It does
 not claim to measure safety interventions that the engine does not expose.
 
+**Important sensor limitation:** the current path follower consumes the simulator's
+ground-truth robot pose. Enabling `sensor_noise` changes IMU/odometry telemetry,
+but those noisy measurements are not yet inputs to navigation decisions. These
+experiments therefore do not evaluate localization or sensor-noise robustness.
+
 ## Experiment protocol
 
 - Store config fingerprint, source revision, scenario, algorithm, seed and
