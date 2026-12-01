@@ -58,7 +58,7 @@ If the browser must reach the API at a different host or port, edit `VITE_API_UR
 Terminal 1, backend:
 
 ```bash
-cd backend
+cd /workspaces/robot-digital-twin/backend
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
@@ -69,7 +69,7 @@ uvicorn app.main:app --reload
 Terminal 2, frontend:
 
 ```bash
-cd frontend
+cd /workspaces/robot-digital-twin/frontend
 npm install
 npm run dev
 ```
@@ -93,7 +93,7 @@ GitHub Actions builds both container images and starts the complete Compose stac
 ## Backend tests
 
 ```bash
-cd backend
+cd /workspaces/robot-digital-twin/backend
 pip install -e ".[dev]"
 pytest --cov=app --cov-report=term-missing
 ruff check app tests
