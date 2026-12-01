@@ -27,7 +27,15 @@ The research package currently provides:
 - metric validation and aggregation with consistent metric schemas;
 - append-only JSONL episode records, including failed attempts;
 - an experiment runner that continues after an individual episode failure;
-- an A* episode adapter connected to the existing SimulationEngine.
+- an A* episode adapter connected to the existing SimulationEngine;
+- runtime provenance: Git revision (explicit override, GitHub Actions SHA, then
+  local Git HEAD), dirty-worktree indicator, Python version, OS/platform,
+  machine architecture and versions of NumPy, FastAPI, Pydantic and Uvicorn.
+
+Set `ROBOT_GIT_REVISION` to override revision detection in custom build systems.
+GitHub Actions' `GITHUB_SHA` is used automatically. If neither is available,
+the runner tries local Git metadata and records `unknown` only as a last resort.
+A missing package version is recorded as null rather than guessed.
 
 Run a small baseline from the backend directory:
 
@@ -57,8 +65,8 @@ experiments therefore do not evaluate localization or sensor-noise robustness.
 
 ## Experiment protocol
 
-- Store config fingerprint, source revision, scenario, algorithm, seed and
-  per-episode metrics with every run.
+- Store config fingerprint, source revision, runtime provenance, scenario,
+  algorithm, seed and per-episode metrics with every run.
 - Keep training and held-out scenarios separate; never tune on test data.
 - Compare algorithms under identical scenarios and seed sets.
 - Report sample count, mean, standard deviation and confidence intervals
@@ -69,7 +77,8 @@ experiments therefore do not evaluate localization or sensor-noise robustness.
 ## Milestones
 
 1. **Research foundation:** configuration, seeds, metrics, JSONL persistence,
-   failure preservation and Python A* episode adapter (implemented).
+   failure preservation, runtime provenance and Python A* episode adapter
+   (implemented).
 2. **Baseline evaluation:** run A* across fixed scenarios and at least five
    seeds; preserve raw data and publish statistical uncertainty.
 3. **Vision simulation:** add camera intrinsics, field of view, resolution,
