@@ -4,7 +4,7 @@ This benchmark exercises the existing Python kinematic simulator and its A*
 planner/path follower. It is a software baseline, **not** a physical-robot or
 sensor-localization evaluation.
 
-## Run
+## Run locally
 
 From `backend/` with the project environment installed:
 
@@ -17,13 +17,21 @@ Each built-in scenario gets an append-only JSONL episode dataset and a JSON
 report. Failed episodes remain in JSONL and are counted separately; they are
 not silently converted into successful measurements.
 
-Each episode now also records execution provenance: resolved Git revision,
-whether the working tree was dirty when the run began, Python interpreter,
-operating-system/platform, CPU architecture and key dependency versions. For
-CI, GitHub Actions' `GITHUB_SHA` is detected automatically. For local runs,
-the runner resolves the current Git HEAD; set `ROBOT_GIT_REVISION` to provide
-an explicit revision in custom environments. The runner never invents a
-revision and records `unknown` only if all detection methods fail.
+## Run on GitHub Actions
+
+Use **Actions → Research benchmark → Run workflow** on the
+`feat/research-foundation` branch. The workflow accepts episodes per scenario,
+the first seed and the maximum steps per episode. It uploads raw JSONL episodes
+and the statistical report as a 30-day artifact, including when the benchmark
+fails after producing partial output.
+
+Each episode records execution provenance: resolved Git revision, whether the
+working tree was dirty when the run began, Python interpreter, operating
+system/platform, CPU architecture and key dependency versions. GitHub Actions'
+`GITHUB_SHA` is detected automatically. For local runs, the runner resolves
+the current Git HEAD; set `ROBOT_GIT_REVISION` to provide an explicit revision
+in custom environments. The runner never invents a revision and records
+`unknown` only if all detection methods fail.
 
 ## Interpretation
 
