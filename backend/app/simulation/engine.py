@@ -27,6 +27,7 @@ import math
 import time
 from collections import deque
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -64,8 +65,8 @@ class SimulationEngine:
         self.cfg, self.params = settings, params or RobotParams()
         self.world: World
         self.running = False
-        self.events: deque[dict] = deque(maxlen=200)
-        self._pending: list[dict] = []
+        self.events: deque[dict[str, Any]] = deque(maxlen=200)
+        self._pending: list[dict[str, Any]] = []
         self.sim_rate_hz = 0.0
         self.reset(settings.scenario)
 
@@ -284,7 +285,7 @@ class SimulationEngine:
         endpoints can never steal events from streaming clients.
         """
         s, scan = self.state, self.scan
-        events: list[dict] = []
+        events: list[dict[str, Any]] = []
         if include_events:
             events, self._pending = self._pending, []
         odom, imu = self.odom.read(), self.imu.read()
