@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.api.routes import robot, simulation, telemetry
 from app.core.config import Settings
@@ -75,6 +75,11 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
             "openapi": "/openapi.json",
             "health": "/api/health",
         }
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon() -> Response:
+        """Avoid a noisy 404 when a browser requests the conventional API favicon."""
+        return Response(status_code=204)
 
     @app.exception_handler(HTTPException)
     async def _http(_: Request, exc: HTTPException) -> JSONResponse:

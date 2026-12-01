@@ -24,6 +24,12 @@ def test_root_discovery(client):
     }
 
 
+def test_api_favicon_is_empty_not_missing(client):
+    response = client.get("/favicon.ico")
+    assert response.status_code == 204
+    assert response.content == b""
+
+
 def test_docs_and_openapi_are_exposed(client):
     docs = client.get("/docs")
     assert docs.status_code == 200
@@ -93,9 +99,9 @@ def test_openapi_documentation_is_usable(client):
 def test_robot_state_does_not_steal_stream_events(client):
     """Regression: polling REST must never drain the WS event buffer."""
     assert client.post("/api/navigation/goal", json={"x": 5, "y": 5}).status_code == 200
-    client.get("/api/robot/state")  # repeated polls
     client.get("/api/robot/state")
-    msg = client.app.state.engine.snapshot().model_dump(mode="json")  # what a WS client receives
+    client.get("/api/robot/state")
+    msg = client.app.state.engine.snapshot().model_dump(mode="json")
     assert any("goal set" in e["message"] for e in msg["events"])
 
 
@@ -106,7 +112,6 @@ def test_reset_while_running_keeps_state_consistent(client):
     e = client.app.state.engine
     assert (e.state.x, e.state.y) == pytest.approx((e.world.start[0], e.world.start[1]))
     assert e.state.time == 0.0 and e.status == "idle"
-    # running was cleared by the reset and the loop did not corrupt the new state
     assert client.get("/api/simulation/status").json()["scenario"] == "warehouse"
 
 
@@ -117,6 +122,6 @@ def test_websocket_receives_valid_telemetry(client):
     assert msg["lidar"]["frame_id"] == "laser"
     assert msg["lidar"]["range_max"] == 6.0 and msg["odometry"]["frame_id"] == "odom"
     assert {"robot", "imu", "odometry", "navigation", "events", "timestamp"} <= msg.keys()
-    with client.websocket_connect("/ws/telemetry"):  # reconnect works after disconnect
+    with client.websocket_connect("/ws/telemetry"):
         pass
     assert not client.app.state.telemetry.clients
