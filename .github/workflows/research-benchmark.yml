@@ -1,0 +1,55 @@
+name: Research benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      episodes:
+        description: Episodes per built-in scenario
+        required: true
+        type: number
+        default: 100
+      seed:
+        description: First episode seed
+        required: true
+        type: number
+        default: 42
+      max_steps:
+        description: Maximum simulation steps per episode
+        required: true
+        type: number
+        default: 2000
+
+permissions:
+  contents: read
+
+jobs:
+  astar-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend
+        working-directory: backend
+        run: pip install .
+      - name: Run reproducible A* baseline
+        working-directory: backend
+        env:
+          ROBOT_GIT_REVISION: ${{ github.sha }}
+        run: |
+          python -m app.research.benchmark \
+            --episodes "${{ inputs.episodes }}" \
+            --seed "${{ inputs.seed }}" \
+            --max-steps "${{ inputs.max_steps }}" \
+            --output artifacts/astar-benchmark
+      - name: Upload raw episodes and statistical report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astar-baseline-${{ github.run_id }}
+          path: backend/artifacts/astar-benchmark/
+          if-no-files-found: warn
+          retention-days: 30
