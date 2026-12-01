@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from typing import cast
+
 from fastapi import APIRouter, Request
 
 from app.schemas.simulation import CommandRequest, CommandResponse
 from app.schemas.telemetry import NavigationModel, RobotStateModel
+from app.simulation.engine import SimulationEngine
 
 router = APIRouter(prefix="/api/robot", tags=["robot"])
 
@@ -11,7 +14,8 @@ router = APIRouter(prefix="/api/robot", tags=["robot"])
 @router.get("/state", response_model=RobotStateModel, summary="Ground-truth robot state")
 async def state(req: Request) -> RobotStateModel:
     """Pure read: does **not** drain the telemetry event buffer (streaming clients keep theirs)."""
-    msg = req.app.state.engine.snapshot(include_events=False)
+    engine = cast(SimulationEngine, req.app.state.engine)
+    msg = engine.snapshot(include_events=False)
     return msg.robot
 
 

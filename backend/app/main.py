@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -21,7 +22,7 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         task = (
             asyncio.create_task(run_loop(app.state.engine, app.state.telemetry))
             if run_scheduler
@@ -76,13 +77,13 @@ def create_app(settings: Settings | None = None, run_scheduler: bool = True) -> 
         }
 
     @app.exception_handler(HTTPException)
-    async def _http(_: Request, exc: HTTPException):
+    async def _http(_: Request, exc: HTTPException) -> JSONResponse:
         return JSONResponse(
             {"error": {"code": exc.status_code, "message": exc.detail}}, exc.status_code
         )
 
     @app.exception_handler(RequestValidationError)
-    async def _val(_: Request, exc: RequestValidationError):
+    async def _val(_: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             {
                 "error": {
