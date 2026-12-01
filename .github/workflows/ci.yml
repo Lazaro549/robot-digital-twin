@@ -41,3 +41,20 @@ jobs:
         run: docker build -t robot-digital-twin-api:ci ./backend
       - name: Build frontend image
         run: docker build --build-arg VITE_API_URL=http://localhost:8000 -t robot-digital-twin-dashboard:ci ./frontend
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the complete application
+        run: docker compose up -d --build
+      - name: Wait for API and dashboard
+        run: |
+          timeout 90s bash -c 'until curl -fsS http://localhost:8000/api/health; do sleep 2; done'
+          timeout 90s bash -c 'until curl -fsS http://localhost:8080/; do sleep 2; done'
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop the application
+        if: always()
+        run: docker compose down -v
