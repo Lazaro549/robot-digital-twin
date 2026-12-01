@@ -28,7 +28,11 @@ def _mean_interval(values: list[float], confidence: float = 0.95) -> tuple[float
     if confidence != 0.95:
         raise ValueError("only 95% confidence intervals are currently supported")
     variance = math.fsum((value - mean) ** 2 for value in values) / (len(values) - 1)
-    margin = _T975[len(values) - 2] * math.sqrt(variance / len(values)) if len(values) <= 31 else 1.96 * math.sqrt(variance / len(values))
+    standard_error = math.sqrt(variance / len(values))
+    critical_value = (
+        _T975[len(values) - 2] if len(values) <= 31 else 1.96
+    )
+    margin = critical_value * standard_error
     return mean - margin, mean + margin
 
 
@@ -59,16 +63,28 @@ def summarize_statistics(
             successes = sum(bool(value) for value in values)
             low, high = _wilson_interval(successes, len(values))
             output[key] = {
-                "n": len(values), "count": successes, "rate": successes / len(values),
-                "ci95_low": low, "ci95_high": high,
+                "n": len(values),
+                "count": successes,
+                "rate": successes / len(values),
+                "ci95_low": low,
+                "ci95_high": high,
             }
         else:
             numeric = [float(value) for value in values]
             mean = math.fsum(numeric) / len(numeric)
-            std = math.sqrt(math.fsum((v - mean) ** 2 for v in numeric) / (len(numeric) - 1)) if len(numeric) > 1 else 0.0
+            if len(numeric) > 1:
+                squared_deviations = math.fsum(
+                    (value - mean) ** 2 for value in numeric
+                )
+                std = math.sqrt(squared_deviations / (len(numeric) - 1))
+            else:
+                std = 0.0
             low, high = _mean_interval(numeric)
             output[key] = {
-                "n": len(numeric), "mean": mean, "sample_std": std,
-                "ci95_low": low, "ci95_high": high,
+                "n": len(numeric),
+                "mean": mean,
+                "sample_std": std,
+                "ci95_low": low,
+                "ci95_high": high,
             }
     return output
