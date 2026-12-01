@@ -8,46 +8,47 @@ must be supported by repeatable experiments and explicit metrics.
 
 ## Decisions
 
-- **Navigation:** classical navigation remains the reference controller. AI is
-  introduced first in perception and state estimation, not as an unrestricted
-  motor-command source.
-- **Perception:** camera/vision is the selected direction. The current simulator
-  does not yet produce camera frames; camera simulation must be implemented
-  before vision models can be evaluated end-to-end.
+- **Navigation:** classical A* remains the reference planner and the existing
+  path follower remains the baseline controller.
+- **Perception:** camera/vision is the selected direction for future learning
+  experiments. The current simulator does not produce camera frames; camera
+  simulation and its observation contract are not implemented yet.
 - **Simulation:** preserve the Python engine as the fast deterministic baseline
   and add Gazebo/ROS 2 progressively behind adapters. Avoid a big-bang rewrite.
-- **Safety:** a deterministic supervisor owns speed, acceleration, collision,
-  emergency-stop and command-validity constraints. Learned components cannot
-  bypass this boundary.
+- **Safety:** the existing deterministic speed regulation and collision arbiter
+  remain authoritative. Learned components must not bypass this boundary.
 
-## Architecture boundaries
+## Implemented research foundation
 
-The experiment runner owns episode sequencing and reproducibility. An episode
-adapter owns simulator setup/reset/stepping. The dataset recorder stores
-append-only per-episode records. Evaluation reports success, collision, path
-length, time, energy, recoveries, safety violations and inference latency
-independently.
+The research package currently provides:
 
-This first foundation uses the standard library and existing dependencies. It
-does not claim to simulate a camera, train a model, run ROS 2 or launch Gazebo.
+- immutable experiment configuration and SHA-256 configuration fingerprints;
+- deterministic per-episode seed derivation;
+- metric validation and aggregation with consistent metric schemas;
+- append-only JSONL episode records, including failed attempts;
+- an experiment runner that continues after an individual episode failure;
+- an A* episode adapter connected to the existing SimulationEngine.
 
-## Milestones
+Run a small baseline from the backend directory:
 
-1. **Experiment foundation:** immutable configs, stable hashes, per-episode
-   seeds, metric validation/aggregation, JSONL records and unit tests. Next,
-   bind an adapter to SimulationEngine and expose experiment APIs.
-2. **Baseline evaluation:** run A* across fixed scenarios and at least five
-   seeds; preserve raw data and publish confidence intervals.
-3. **Vision simulation:** add camera intrinsics, field of view, resolution,
-   timestamps, noise/occlusion assumptions and deterministic seed behavior.
-4. **Perception research:** establish image-processing baselines, then evaluate
-   detection/segmentation models on held-out scenarios. Track precision,
-   recall, latency and calibration.
-5. **Hybrid navigation:** perception updates a world model; A* remains a
-   transparent fallback. Put uncertainty thresholds and a safety supervisor
-   between learned outputs and the actuator interface.
-6. **ROS 2 / Gazebo:** implement optional adapters; validate units, timestamps,
-   TF frames, sensor rates and command limits before hardware-in-loop work.
+```python
+from pathlib import Path
+
+from app.research.config import ExperimentConfig
+from app.research.python_episode import run_python_episode
+from app.research.recorder import DatasetRecorder
+from app.research.runner import ExperimentRunner
+
+config = ExperimentConfig(episodes=5, seed=42, scenario="obstacle_course")
+runner = ExperimentRunner(DatasetRecorder(Path("artifacts/episodes.jsonl")))
+result = runner.run(config, run_python_episode)
+print(result.summary)
+print("failed episodes:", result.failed_episodes)
+```
+
+The adapter reports success, collision, travelled path length, simulated duration,
+battery percentage consumed, recovery count, steps and final goal error. It does
+not claim to measure safety interventions that the engine does not expose.
 
 ## Experiment protocol
 
@@ -55,20 +56,31 @@ does not claim to simulate a camera, train a model, run ROS 2 or launch Gazebo.
   per-episode metrics with every run.
 - Keep training and held-out scenarios separate; never tune on test data.
 - Compare algorithms under identical scenarios and seed sets.
-- Report sample count, mean, standard deviation and confidence intervals.
-  Never collapse safety and task performance into one weighted score.
+- Report sample count, mean, standard deviation and confidence intervals
+  before making comparative claims.
 - Preserve failed and incomplete episodes; do not silently discard collisions.
+- Treat the Python engine as a kinematic simulation, not physical validation.
 
-## Initial acceptance criteria
+## Milestones
 
-- Identical configuration yields identical config fingerprints and seed lists.
-- Partial runs leave valid JSONL records that can be inspected.
-- Invalid, non-finite or negative metric values fail fast.
-- Existing simulator and API remain unchanged by this research package.
-- No AI component can command motors without deterministic safety checks.
+1. **Research foundation:** configuration, seeds, metrics, JSONL persistence,
+   failure preservation and Python A* episode adapter (implemented).
+2. **Baseline evaluation:** run A* across fixed scenarios and at least five
+   seeds; preserve raw data and publish statistical uncertainty.
+3. **Vision simulation:** add camera intrinsics, field of view, resolution,
+   timestamps, noise/occlusion assumptions and deterministic seed behavior.
+4. **Perception research:** establish image-processing baselines, then evaluate
+   detection/segmentation models on held-out scenarios. Track precision,
+   recall, latency and calibration.
+5. **Hybrid navigation and RL:** introduce Gymnasium only after camera
+   observations, action semantics, reward design and held-out evaluation are
+   specified. Keep A* as a transparent reference and fallback.
+6. **ROS 2 / Gazebo:** implement optional adapters; validate units, timestamps,
+   TF frames, sensor rates and command limits before hardware-in-loop work.
 
 ## Explicitly deferred
 
 Camera model, neural network, reinforcement learning, database, MLflow, Gazebo
-runtime, ROS 2 runtime, physical hardware and frontend experiment UI. Add these
-after the baseline adapter and metrics are validated against the current engine.
+runtime, ROS 2 runtime, physical hardware, asynchronous experiment API and
+frontend experiment UI. Add these after baseline experiments are measured and
+reviewed.

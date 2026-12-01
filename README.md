@@ -13,7 +13,7 @@ Real-time simulation and monitoring platform for an autonomous differential-driv
 ├── frontend/                # React + TypeScript + Vite dashboard
 │   ├── src/
 │   └── Dockerfile
-├── docs/                    # Architecture and engineering notes
+├── docs/                    # Architecture and research notes
 ├── ros2/                    # Planned ROS 2 adapter contract
 ├── docker-compose.yml       # Full local stack
 └── .env.example
@@ -28,16 +28,15 @@ Real-time simulation and monitoring platform for an autonomous differential-driv
 | LiDAR ray casting, IMU noise and odometry | Implemented |
 | A* planning and waypoint following | Implemented |
 | REST API and WebSocket telemetry | Implemented |
-| React 2D dashboard, live telemetry and mission controls | Implemented in this branch |
-| Dockerfiles and Compose stack | Configured; validate locally before deployment |
-| GitHub Actions backend/frontend checks | Configured |
-| Rigid-body and motor dynamics | Not implemented; see physics validation plan |
-| ROS 2 / Nav2 / Gazebo runtime integration | Not implemented; interface contract documented |
-| Trained AI models | Not implemented; research roadmap documented |
+| React 2D dashboard, live telemetry and mission controls | Implemented |
+| Dockerfiles and Compose stack | Configured |
+| Reproducible A* research runner with JSONL episode records | Implemented on research branch |
+| Camera observations, trained AI/RL policies | Not implemented |
+| Rigid-body dynamics, ROS 2 / Gazebo runtime | Not implemented |
 
-## Quick start — Docker (recommended)
+## Quick start — Docker
 
-Requirements: Docker Desktop (Windows/macOS) or Docker Engine + Docker Compose plugin (Linux). On Windows, open Docker Desktop and wait until it reports that the engine is running.
+Requirements: Docker Desktop or Docker Engine with the Compose plugin.
 
 ```bash
 cp .env.example .env
@@ -49,13 +48,15 @@ Open:
 - API health: http://localhost:8000/api/health
 - Interactive API docs: http://localhost:8000/docs
 
-Stop the stack with `docker compose down` (run this in the same terminal or another terminal opened at the repository root).
+Stop with `docker compose down`.
 
-If the browser must reach the API at a different host or port, edit `VITE_API_URL` in `.env` before building. It is a **browser-reachable URL**, not the Docker service name. For example, use `http://localhost:8000` for a local browser.
+If the browser must reach the API at a different host or port, edit
+`VITE_API_URL` in `.env` before building. It is a browser-reachable URL,
+not the Docker service name.
 
-## Quick start — development mode (without Docker)
+## Development
 
-Terminal 1, backend:
+Backend:
 
 ```bash
 cd backend
@@ -66,7 +67,7 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-Terminal 2, frontend:
+Frontend:
 
 ```bash
 cd frontend
@@ -74,56 +75,33 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The frontend defaults to `http://localhost:8000`; override with `VITE_API_URL` if needed.
+Open http://localhost:5173. The frontend defaults to
+`http://localhost:8000`; override with `VITE_API_URL` if needed.
 
-## Dashboard controls
+## Backend quality checks
 
-- Click the map to select a navigation goal.
-- Choose **Enviar objetivo** to send it to A*.
-- Start, pause or reset the simulation.
-- Cancel the active navigation goal.
-- Observe robot pose, battery, velocity, route, LiDAR rays and recent events.
-
-The dashboard uses `GET /api/simulation/world` and `WS /ws/telemetry`. Commands use `/api/simulation/*` and `/api/navigation/*`. LiDAR `angle_min` is already expressed in the world frame, so the UI does not add the robot heading a second time.
-
-## Automated integration check
-
-GitHub Actions builds both container images and starts the complete Compose stack. It checks that the API health endpoint (`/api/health`) and dashboard (`:8080`) respond before shutting the stack down. This catches startup/configuration issues that image builds alone cannot detect.
-
-## Backend tests
+Run from `backend/`:
 
 ```bash
-cd backend
 pip install -e ".[dev]"
 pytest --cov=app --cov-report=term-missing
 ruff check app tests
 mypy app
 ```
 
-## Architecture
+## Research baseline
 
-```mermaid
-flowchart LR
-  UI[React dashboard] -->|REST commands| API[FastAPI]
-  API --> Engine[SimulationEngine]
-  Engine -->|WebSocket telemetry| UI
-  Engine --> Robot[Differential drive]
-  Engine --> World[World and collision]
-  Engine --> Sensors[LiDAR / IMU / odometry]
-  Engine --> Nav[A* and path executor]
-  ROS[Future ROS 2 adapter] -.-> Engine
-  GZ[Future Gazebo integration] -.-> ROS
-```
+The research branch includes an experiment runner connected to the existing
+Python simulator. See [Research platform](docs/RESEARCH_PLATFORM.md) for the
+configuration, metrics, reproducibility protocol and a runnable example.
 
-The simulation engine is the source of truth for the virtual world. The dashboard is a client and does not duplicate robot physics.
+## Current scientific limitations
 
-## Known limitations and roadmap
+The robot model is kinematic with acceleration limits, a circular collision
+footprint and simplified battery drain. It does not model rigid-body inertia,
+motor electrical dynamics, wheel-ground friction or slip. The simulator is
+useful for controlled software experiments, not proof of real-world performance.
+Camera simulation, RL, ROS 2 and Gazebo remain future milestones.
 
-The robot model is currently kinematic with acceleration limits, a circular collision footprint and simplified battery drain. It does not model rigid-body inertia, motor electrical dynamics, wheel-ground friction or slip. See [physics validation plan](docs/PHYSICS_AND_VALIDATION.md).
-
-1. **Dashboard and packaging:** initial React dashboard, Dockerfiles, Compose and CI configuration.
-2. **Physics fidelity:** add parameterized dynamics and validate against measured robot trajectories.
-3. **ROS 2 / Gazebo:** implement the adapter as an optional package with URDF, TF2 and sensor/command topics. See [ROS 2 boundary](ros2/README.md).
-4. **AI:** build reproducible offline anomaly detection and battery/path prediction; keep learned policies behind deterministic safety limits.
-
-See [architecture](docs/ARCHITECTURE.md) for system boundaries and integration decisions.
+See [architecture](docs/ARCHITECTURE.md) and
+[physics validation plan](docs/PHYSICS_AND_VALIDATION.md).

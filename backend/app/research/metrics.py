@@ -1,9 +1,16 @@
 """Task-level evaluation metrics; no opaque aggregate score is produced."""
+
 from __future__ import annotations
+
 import math
 from collections.abc import Iterable, Mapping
 
-def validate_episode_metrics(metrics: Mapping[str, float | int | bool]) -> dict[str, float | int | bool]:
+
+MetricValue = float | int | bool
+EpisodeMetrics = dict[str, MetricValue]
+
+
+def validate_episode_metrics(metrics: Mapping[str, MetricValue]) -> EpisodeMetrics:
     result = dict(metrics)
     for key in ("success", "collision"):
         if key in result and not isinstance(result[key], bool):
@@ -17,13 +24,18 @@ def validate_episode_metrics(metrics: Mapping[str, float | int | bool]) -> dict[
             raise ValueError(f"{key} must be finite and >= 0")
     return result
 
-def summarize(records: Iterable[Mapping[str, float | int | bool]]) -> dict[str, float | int]:
+
+def summarize(records: Iterable[Mapping[str, MetricValue]]) -> dict[str, float | int]:
     rows = [validate_episode_metrics(row) for row in records]
     if not rows:
         return {"episodes": 0}
+
+    expected_keys = set(rows[0])
+    if any(set(row) != expected_keys for row in rows[1:]):
+        raise ValueError("all successful episodes must report the same metric keys")
+
     summary: dict[str, float | int] = {"episodes": len(rows)}
-    keys = sorted(set.intersection(*(set(row) for row in rows)))
-    for key in keys:
+    for key in sorted(expected_keys):
         values = [row[key] for row in rows]
         if key in {"success", "collision"}:
             summary[f"{key}_rate"] = sum(bool(value) for value in values) / len(values)
