@@ -1,4 +1,5 @@
 # Robot Digital Twin
+![](evidence-backend.png)
 
 Real-time simulation and monitoring platform for an autonomous differential-drive mobile robot. The Python backend simulates the robot and world; the React dashboard visualizes and controls that simulation. **This project does not control physical hardware.**
 
