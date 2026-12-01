@@ -37,7 +37,7 @@ Real-time simulation and monitoring platform for an autonomous differential-driv
 
 ## Quick start — Docker (recommended)
 
-Requirements: Docker Engine and Docker Compose plugin.
+Requirements: Docker Desktop (Windows/macOS) or Docker Engine + Docker Compose plugin (Linux). On Windows, open Docker Desktop and wait until it reports that the engine is running.
 
 ```bash
 cp .env.example .env
@@ -49,11 +49,11 @@ Open:
 - API health: http://localhost:8000/api/health
 - Interactive API docs: http://localhost:8000/docs
 
-Stop the stack with `docker compose down`.
+Stop the stack with `docker compose down` (run this in the same terminal or another terminal opened at the repository root).
 
 If the browser must reach the API at a different host or port, edit `VITE_API_URL` in `.env` before building. It is a **browser-reachable URL**, not the Docker service name. For example, use `http://localhost:8000` for a local browser.
 
-## Quick start — development mode
+## Quick start — development mode (without Docker)
 
 Terminal 1, backend:
 
@@ -85,6 +85,10 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000`; ov
 - Observe robot pose, battery, velocity, route, LiDAR rays and recent events.
 
 The dashboard uses `GET /api/simulation/world` and `WS /ws/telemetry`. Commands use `/api/simulation/*` and `/api/navigation/*`. LiDAR `angle_min` is already expressed in the world frame, so the UI does not add the robot heading a second time.
+
+## Automated integration check
+
+GitHub Actions builds both container images and starts the complete Compose stack. It checks that the API health endpoint (`/api/health`) and dashboard (`:8080`) respond before shutting the stack down. This catches startup/configuration issues that image builds alone cannot detect.
 
 ## Backend tests
 
