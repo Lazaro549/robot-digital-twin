@@ -79,7 +79,7 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000`; ov
 ## Dashboard controls
 
 - Click the map to select a navigation goal.
-- Choose **Enviar objetivo** to send it to A*.
+- Choose **Send goal** to send it to A*.
 - Start, pause or reset the simulation.
 - Cancel the active navigation goal.
 - Observe robot pose, battery, velocity, route, LiDAR rays and recent events.
