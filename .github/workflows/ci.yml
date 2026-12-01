@@ -64,12 +64,12 @@ jobs:
               sock.settimeout(5)
               key = base64.b64encode(os.urandom(16)).decode("ascii")
               request = (
-                  "GET /ws/telemetry HTTP/1.1\\r\\n"
-                  "Host: localhost\\r\\n"
-                  "Upgrade: websocket\\r\\n"
-                  "Connection: Upgrade\\r\\n"
-                  f"Sec-WebSocket-Key: {key}\\r\\n"
-                  "Sec-WebSocket-Version: 13\\r\\n\\r\\n"
+                  "GET /ws/telemetry HTTP/1.1\r\n"
+                  "Host: localhost\r\n"
+                  "Upgrade: websocket\r\n"
+                  "Connection: Upgrade\r\n"
+                  f"Sec-WebSocket-Key: {key}\r\n"
+                  "Sec-WebSocket-Version: 13\r\n\r\n"
               )
               sock.sendall(request.encode("ascii"))
               response = sock.recv(4096)
