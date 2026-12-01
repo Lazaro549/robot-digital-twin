@@ -16,7 +16,7 @@ Real-time simulation and monitoring platform for an autonomous differential-driv
 ├── docs/                    # Architecture and engineering notes
 ├── ros2/                    # Planned ROS 2 adapter contract
 ├── docker-compose.yml       # Full local stack
-└── .env.example
+└── env.example              # Example environment configuration
 ```
 
 ## Features
@@ -40,7 +40,7 @@ Real-time simulation and monitoring platform for an autonomous differential-driv
 Requirements: Docker Desktop (Windows/macOS) or Docker Engine + Docker Compose plugin (Linux). On Windows, open Docker Desktop and wait until it reports that the engine is running.
 
 ```bash
-cp .env.example .env
+cp env.example .env
 docker compose up --build
 ```
 
@@ -79,7 +79,7 @@ Open http://localhost:5173. The frontend defaults to `http://localhost:8000`; ov
 ## Dashboard controls
 
 - Click the map to select a navigation goal.
-- Choose **Enviar objetivo** to send it to A*.
+- Choose **Send goal** to submit it to A*.
 - Start, pause or reset the simulation.
 - Cancel the active navigation goal.
 - Observe robot pose, battery, velocity, route, LiDAR rays and recent events.
