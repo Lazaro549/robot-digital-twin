@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
+import os
+import platform
 from typing import Any
 
 from app.research.config import ExperimentConfig
@@ -36,6 +39,8 @@ class ExperimentRunner:
         records: list[EpisodeMetrics] = []
         failed_episodes = 0
         fingerprint = config.fingerprint()
+        started_at = datetime.now(UTC).isoformat()
+        source_revision = os.environ.get("ROBOT_GIT_REVISION", "unknown")
 
         for index in range(config.episodes):
             seed = config.episode_seed(index)
@@ -46,6 +51,10 @@ class ExperimentRunner:
                 "config_fingerprint": fingerprint,
                 "episode": index,
                 "seed": seed,
+                "source_revision": source_revision,
+                "python_version": platform.python_version(),
+                "experiment_started_at": started_at,
+                "config": config.to_dict(),
             }
             try:
                 metrics = validate_episode_metrics(episode_fn(seed, config))
