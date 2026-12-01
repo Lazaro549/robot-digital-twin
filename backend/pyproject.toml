@@ -7,7 +7,7 @@ name = "robot-digital-twin-backend"
 version = "0.2.0"
 description = "Real-time simulation and monitoring platform for a differential-drive AMR (no hardware involved)"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "pydantic>=2.7,<3", "numpy>=1.26", "uvicorn>=0.30"]
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2.7,<3", "numpy>=1.26", "uvicorn[standard]>=0.30"]
 
 [tool.setuptools.packages.find]
 where = ["."]

@@ -19,6 +19,26 @@ jobs:
       - run: pytest --cov=app --cov-report=term-missing
       - run: ruff check app tests
       - run: mypy app
+      - name: Smoke-test reproducible A* benchmark
+        run: |
+          python -m app.research.benchmark --episodes 1 --seed 42 --max-steps 2000 --output /tmp/astar-benchmark
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("/tmp/astar-benchmark")
+          report = json.loads((root / "report.json").read_text())
+          assert report["benchmark"] == "python_astar_baseline"
+          assert report["scenarios"], "benchmark produced no scenarios"
+          datasets = list(root.glob("*.jsonl"))
+          assert len(datasets) == len(report["scenarios"])
+          for dataset in datasets:
+              rows = [json.loads(line) for line in dataset.read_text().splitlines()]
+              assert rows, f"{dataset.name} is empty"
+              assert all(row["source_revision"] == __import__("os").environ["GITHUB_SHA"] for row in rows)
+              assert all("runtime" in row and "packages" in row["runtime"] for row in rows)
+          print(f"Validated {len(datasets)} scenario datasets with revision provenance")
+          PY
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -40,7 +60,7 @@ jobs:
       - name: Build backend image
         run: docker build -t robot-digital-twin-api:ci ./backend
       - name: Build frontend image
-        run: docker build --build-arg VITE_API_URL=http://localhost:8000 -t robot-digital-twin-dashboard:ci ./frontend
+        run: docker build -t robot-digital-twin-dashboard:ci ./frontend
 
   compose-smoke:
     runs-on: ubuntu-latest
@@ -52,6 +72,30 @@ jobs:
         run: |
           timeout 90s bash -c 'until curl -fsS http://localhost:8000/api/health; do sleep 2; done'
           timeout 90s bash -c 'until curl -fsS http://localhost:8080/; do sleep 2; done'
+      - name: Verify dashboard API and WebSocket reverse proxies
+        run: |
+          curl -fsS http://localhost:8080/api/health
+          python - <<'PY'
+          import base64
+          import os
+          import socket
+
+          with socket.create_connection(("127.0.0.1", 8080), timeout=5) as sock:
+              sock.settimeout(5)
+              key = base64.b64encode(os.urandom(16)).decode("ascii")
+              request = (
+                  "GET /ws/telemetry HTTP/1.1\r\n"
+                  "Host: localhost\r\n"
+                  "Upgrade: websocket\r\n"
+                  "Connection: Upgrade\r\n"
+                  f"Sec-WebSocket-Key: {key}\r\n"
+                  "Sec-WebSocket-Version: 13\r\n\r\n"
+              )
+              sock.sendall(request.encode("ascii"))
+              response = sock.recv(4096)
+              assert b"101 Switching Protocols" in response, response.decode("latin1")
+          print("Dashboard WebSocket proxy returned HTTP 101")
+          PY
       - name: Print service logs on failure
         if: failure()
         run: docker compose logs
