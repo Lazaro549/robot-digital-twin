@@ -40,7 +40,7 @@ jobs:
       - name: Build backend image
         run: docker build -t robot-digital-twin-api:ci ./backend
       - name: Build frontend image
-        run: docker build --build-arg VITE_API_URL=http://localhost:8000 -t robot-digital-twin-dashboard:ci ./frontend
+        run: docker build -t robot-digital-twin-dashboard:ci ./frontend
 
   compose-smoke:
     runs-on: ubuntu-latest
@@ -52,6 +52,30 @@ jobs:
         run: |
           timeout 90s bash -c 'until curl -fsS http://localhost:8000/api/health; do sleep 2; done'
           timeout 90s bash -c 'until curl -fsS http://localhost:8080/; do sleep 2; done'
+      - name: Verify dashboard API and WebSocket reverse proxies
+        run: |
+          curl -fsS http://localhost:8080/api/health
+          python - <<'PY'
+          import base64
+          import os
+          import socket
+
+          with socket.create_connection(("127.0.0.1", 8080), timeout=5) as sock:
+              sock.settimeout(5)
+              key = base64.b64encode(os.urandom(16)).decode("ascii")
+              request = (
+                  "GET /ws/telemetry HTTP/1.1\\r\\n"
+                  "Host: localhost\\r\\n"
+                  "Upgrade: websocket\\r\\n"
+                  "Connection: Upgrade\\r\\n"
+                  f"Sec-WebSocket-Key: {key}\\r\\n"
+                  "Sec-WebSocket-Version: 13\\r\\n\\r\\n"
+              )
+              sock.sendall(request.encode("ascii"))
+              response = sock.recv(4096)
+              assert b"101 Switching Protocols" in response, response.decode("latin1")
+          print("Dashboard WebSocket proxy returned HTTP 101")
+          PY
       - name: Print service logs on failure
         if: failure()
         run: docker compose logs
