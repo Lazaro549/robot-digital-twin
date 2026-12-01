@@ -20,11 +20,17 @@ def run_benchmark(
     results: dict[str, object] = {}
     for scenario in World.scenarios():
         config = ExperimentConfig(
-            name=f"astar_{scenario}", algorithm="astar", scenario=scenario,
-            episodes=episodes, seed=seed, max_episode_steps=max_steps,
+            name=f"astar_{scenario}",
+            algorithm="astar",
+            scenario=scenario,
+            episodes=episodes,
+            seed=seed,
+            max_episode_steps=max_steps,
         )
         dataset = output / f"{scenario}.jsonl"
-        result = ExperimentRunner(DatasetRecorder(dataset)).run(config, run_python_episode)
+        result = ExperimentRunner(DatasetRecorder(dataset)).run(
+            config, run_python_episode
+        )
         results[scenario] = {
             "config": config.to_dict(),
             "fingerprint": result.config_fingerprint,
@@ -52,7 +58,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.episodes < 1 or args.max_steps < 1 or args.seed < 0:
         parser.error("episodes/max-steps must be positive and seed non-negative")
-    print(json.dumps(run_benchmark(args.output, args.episodes, args.seed, args.max_steps), indent=2))
+    report = run_benchmark(args.output, args.episodes, args.seed, args.max_steps)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
