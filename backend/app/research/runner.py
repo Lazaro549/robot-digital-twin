@@ -7,9 +7,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.research.config import ExperimentConfig
-from app.research.metrics import EpisodeMetrics, MetricValue, summarize, validate_episode_metrics
+from app.research.metrics import (
+    EpisodeMetrics,
+    MetricValue,
+    summarize,
+    validate_episode_metrics,
+)
 from app.research.recorder import DatasetRecorder
-
 
 EpisodeFunction = Callable[[int, ExperimentConfig], Mapping[str, MetricValue]]
 

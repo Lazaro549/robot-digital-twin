@@ -5,18 +5,20 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping
 
-
 MetricValue = float | int | bool
 EpisodeMetrics = dict[str, MetricValue]
 
 
 def validate_episode_metrics(metrics: Mapping[str, MetricValue]) -> EpisodeMetrics:
     result = dict(metrics)
-    for key in ("success", "collision"):
-        if key in result and not isinstance(result[key], bool):
+    required = {"success", "collision"}
+    if not required.issubset(result):
+        raise ValueError("episode metrics must include success and collision")
+    for key in required:
+        if not isinstance(result[key], bool):
             raise ValueError(f"{key} must be boolean")
     for key, value in result.items():
-        if key in {"success", "collision"}:
+        if key in required:
             continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{key} must be numeric")

@@ -26,13 +26,19 @@ def test_config_rejects_invalid_values() -> None:
         ExperimentConfig(goal=(float("nan"), 1.0))
     with pytest.raises(ValueError):
         ExperimentConfig(metadata=(("source", "a"), ("source", "b")))
+    with pytest.raises(ValueError):
+        ExperimentConfig(sensor_noise="false")  # type: ignore[arg-type]
 
 
 def test_metrics_reject_nan_and_invalid_boolean() -> None:
     with pytest.raises(ValueError):
-        validate_episode_metrics({"path_length_m": float("nan")})
+        validate_episode_metrics(
+            {"success": True, "collision": False, "path_length_m": float("nan")}
+        )
     with pytest.raises(ValueError):
-        validate_episode_metrics({"success": 1})
+        validate_episode_metrics({"success": 1, "collision": False})
+    with pytest.raises(ValueError, match="include success and collision"):
+        validate_episode_metrics({"path_length_m": 1.0})
 
 
 def test_summary_keeps_rates_and_individual_metrics() -> None:
@@ -105,3 +111,9 @@ def test_python_episode_uses_existing_engine_reproducibly() -> None:
     assert first["success"] is True
     assert first["collision"] is False
     assert first["steps"] <= config.max_episode_steps
+
+
+def test_python_episode_does_not_mislabel_other_algorithms() -> None:
+    config = ExperimentConfig(episodes=1, algorithm="ppo")
+    with pytest.raises(ValueError, match="only A"):
+        run_python_episode(config.seed, config)

@@ -9,7 +9,6 @@ from app.navigation.path_executor import NavState
 from app.research.config import ExperimentConfig
 from app.simulation.engine import SimulationEngine
 
-
 DEFAULT_GOALS: dict[str, tuple[float, float]] = {
     "empty_room": (8.0, 4.0),
     "obstacle_course": (11.0, 7.0),
@@ -20,6 +19,8 @@ DEFAULT_GOALS: dict[str, tuple[float, float]] = {
 
 def run_python_episode(seed: int, config: ExperimentConfig) -> dict[str, float | int | bool]:
     """Run one A* mission and return only metrics measured by the simulator."""
+    if config.algorithm != "astar":
+        raise ValueError("the Python simulator adapter currently supports only A*")
     goal = config.goal or DEFAULT_GOALS.get(config.scenario)
     if goal is None:
         raise ValueError(
@@ -40,19 +41,21 @@ def run_python_episode(seed: int, config: ExperimentConfig) -> dict[str, float |
     previous_x, previous_y = engine.state.x, engine.state.y
     path_length_m = 0.0
     steps = 0
+    collision_detected = False
 
-    for steps in range(1, config.max_episode_steps + 1):
+    for _ in range(config.max_episode_steps):
+        steps += 1
         engine.step()
         current_x, current_y = engine.state.x, engine.state.y
         path_length_m += math.hypot(current_x - previous_x, current_y - previous_y)
         previous_x, previous_y = current_x, current_y
+        collision_detected = collision_detected or engine.collided
         if engine.nav.state != NavState.ACTIVE:
             break
 
-    collision = any(event["kind"] == "collision" for event in engine.events)
     return {
         "success": engine.nav.state == NavState.REACHED,
-        "collision": collision,
+        "collision": collision_detected,
         "path_length_m": path_length_m,
         "duration_s": engine.state.time,
         "energy_used_pct": 100.0 - engine.state.battery,

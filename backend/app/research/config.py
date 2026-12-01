@@ -25,7 +25,11 @@ class ExperimentConfig:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{field_name} must not be empty")
-        if isinstance(self.episodes, bool) or not isinstance(self.episodes, int) or self.episodes < 1:
+        if (
+            isinstance(self.episodes, bool)
+            or not isinstance(self.episodes, int)
+            or self.episodes < 1
+        ):
             raise ValueError("episodes must be a positive integer")
         if (
             isinstance(self.max_episode_steps, bool)
@@ -35,6 +39,8 @@ class ExperimentConfig:
             raise ValueError("max_episode_steps must be a positive integer")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
             raise ValueError("seed must be a non-negative integer")
+        if not isinstance(self.sensor_noise, bool):
+            raise ValueError("sensor_noise must be boolean")
         if self.goal is not None and (
             len(self.goal) != 2
             or any(
@@ -60,6 +66,10 @@ class ExperimentConfig:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def episode_seed(self, episode_index: int) -> int:
-        if not 0 <= episode_index < self.episodes:
+        if (
+            isinstance(episode_index, bool)
+            or not isinstance(episode_index, int)
+            or not 0 <= episode_index < self.episodes
+        ):
             raise IndexError("episode_index is outside the configured experiment")
         return self.seed + episode_index
